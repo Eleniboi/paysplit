@@ -1,0 +1,72 @@
+
+import { apiClient } from '@/src/services/api/client';
+import { tokenStorage } from '@/src/services/storage/tokenStorage';
+
+export type SignupRequest = {
+  firstName: string;
+  lastName: string;
+  email: string;
+};
+
+export type VerifyEmailRequest = {
+  email: string;
+  code: string;
+};
+
+export type SetPasswordRequest = {
+  password: string;
+  confirmPassword: string;
+};
+
+export const authService = {
+  async signup(data: SignupRequest) {
+    return apiClient.post('/auth/signup', data);
+  },
+
+  async verifyEmail(data: VerifyEmailRequest) {
+    const response = await apiClient.post(
+      '/auth/email/verify',
+      data
+    );
+
+    // Response body is not yet represented by a verified schema.
+    const setupToken = response.data?.setupToken;
+
+    if (typeof setupToken !== 'string' || !setupToken) {
+      throw new Error('The server did not return a valid setup token.');
+    }
+
+    await tokenStorage.saveSetupToken(setupToken);
+
+    return response.data;
+  },
+
+  async setPassword(data: SetPasswordRequest) {
+    const setupToken = await tokenStorage.getSetupToken();
+
+    if (!setupToken) {
+      throw new Error('Your verification session has expired. Please verify your email again.');
+    }
+
+    const response = await apiClient.post(
+      '/auth/password/set',
+      data,
+      {
+        headers: {
+          Authorization: `Bearer ${setupToken}`,
+        },
+      }
+    );
+
+    const accessToken = response.data?.accessToken;
+
+    if (typeof accessToken !== 'string' || !accessToken) {
+      throw new Error('The server did not return a valid access token.');
+    }
+
+    await tokenStorage.saveAccessToken(accessToken);
+    await tokenStorage.removeSetupToken();
+
+    return response.data;
+  },
+};
