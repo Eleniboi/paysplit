@@ -1,6 +1,6 @@
 # PaySplit Mobile
 
-**Demo video:** https://drive.google.com/file/d/1gHI8VPyLSkFuf9GENNkQDRPnEfogOtpY/view?usp=drivesdk
+**Demo video:** https://drive.google.com/file/d/1QDr-zERnxZrqILgVhhaIFzlOjpj5Lnp0/view?usp=drivesdk
 
 
 React Native (Expo) app for PaySplit, a salary-splitting product. It consumes the provided PaySplit API.
@@ -64,5 +64,3 @@ Requirements: Node 20+, the Expo Go app, and a network connection.
 - The UI was built from the API and PRD without access to the mobile Figma, so visual fidelity to the design is not claimed.
 - The notification bell is a static indicator; the notification feed screen is not built.
 - Wallet, beneficiary and rule edit, pause and delete actions, transaction filters and search, and automated tests are not built.
-
-Demo video (with poor-connectivity scene): <https://drive.google.com/file/d/1gHI8VPyLSkFuf9GENNkQDRPnEfogOtpY/view?usp=drivesdk>
