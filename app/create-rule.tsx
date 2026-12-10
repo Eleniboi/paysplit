@@ -57,9 +57,20 @@ export default function CreateRuleScreen() {
   function submit() {
     if (!name.trim()) return Alert.alert('Name required', 'Give the rule a name.');
     if (!destId) return Alert.alert('Destination required', `Choose a ${type}.`);
-    const num = parseFloat(value.replace(/,/g, ''));
-    if (!Number.isFinite(num) || num <= 0) return Alert.alert('Invalid value', 'Enter an amount greater than zero.');
-    if (method === METHOD_PERCENT && num > 100) return Alert.alert('Invalid percentage', 'A percentage cannot be more than 100.');
+    const normalizedValue = value.replace(/,/g, '').trim();
+const num = Number(normalizedValue);
+
+if (!normalizedValue || !Number.isFinite(num) || num <= 0) {
+  return Alert.alert('Invalid value', 'Enter a valid amount greater than zero.');
+}
+
+if (method === METHOD_PERCENT && num > 100) {
+  return Alert.alert('Invalid percentage', 'A percentage cannot exceed 100%.');
+}
+
+if (method === METHOD_FIXED && !Number.isSafeInteger(nairaToKobo(normalizedValue))) {
+  return Alert.alert('Invalid amount', 'Enter a valid naira amount with no more than two decimal places.');
+}
 
     create.mutate({
       name: name.trim(),

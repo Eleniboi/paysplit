@@ -15,7 +15,6 @@ import axios from 'axios';
 import { useAuth } from '@/src/features/authentication/context/AuthContext';
 import { useDashboardSummary } from '@/src/features/dashboard/hooks/useDashboardSummary';
 import { ErrorView, LoadingView } from '@/src/components/StateViews';
-import { DebugApi } from '@/src/components/DebugApi';
 import { colors, radius, spacing } from '@/src/constants/theme';
 import { getErrorMessage } from '@/src/utils/getErrorMessage';
 import { formatNaira } from '@/src/utils/money';
@@ -45,7 +44,6 @@ function StatTile({ label, value, hint }: { label: string; value: string; hint?:
 }
 
 export default function DashboardScreen() {
-  const { clearLocalSessionForTesting } = useAuth();
   const { data, isLoading, error, refetch, isRefetching } = useDashboardSummary();
   const [now] = useState(() => new Date());
 
@@ -99,17 +97,32 @@ export default function DashboardScreen() {
         }
       >
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>
-              {greetingFor(now.getHours())}, {data.firstName}!
-            </Text>
-            <Text style={styles.date}>{currentDate}</Text>
-          </View>
-          <View style={styles.bell} accessibilityLabel={`${data.unreadNotifications} unread notifications`}>
-            <Text style={styles.bellText}>🔔</Text>
-            {data.unreadNotifications > 0 && <View style={styles.dot} />}
-          </View>
-        </View>
+  <View>
+    <Text style={styles.greeting}>
+      {greetingFor(now.getHours())}, {data.firstName}!
+    </Text>
+    <Text style={styles.date}>{currentDate}</Text>
+  </View>
+
+  <View style={styles.headerActions}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Open settings"
+      style={styles.headerButton}
+      onPress={() => router.push('/settings' as never)}
+    >
+      <Text style={styles.headerButtonText}>⚙</Text>
+    </Pressable>
+
+    <View
+      style={styles.bell}
+      accessibilityLabel={`${data.unreadNotifications} unread notifications`}
+    >
+      <Text style={styles.bellText}>🔔</Text>
+      {data.unreadNotifications > 0 && <View style={styles.dot} />}
+    </View>
+  </View>
+</View>
 
         {setupIncomplete && (
           <View style={styles.card}>
@@ -185,39 +198,31 @@ export default function DashboardScreen() {
             <Text style={styles.primaryText}>＋ Create Wallet</Text>
           </Pressable>
         </View>
-
-        <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => router.push('/settings' as never)}>
-          <Text style={styles.exportText}>Settings</Text>
-        </Pressable>
-
-        <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => router.push('/settings' as never)}>
-          <Text style={styles.exportText}>Settings</Text>
-        </Pressable>
-
-        <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => router.push('/settings' as never)}>
-          <Text style={styles.exportText}>Settings</Text>
-        </Pressable>
-
-        {__DEV__ && (
-          <Pressable
-            accessibilityRole="button"
-            style={styles.devButton}
-            onPress={async () => {
-              await clearLocalSessionForTesting();
-              router.replace('/(auth)/signup');
-            }}
-          >
-            <Text style={styles.exportText}>Reset Local Session (Testing)</Text>
-          </Pressable>
-        )}
-
-        {__DEV__ && <DebugApi />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: spacing.sm,
+},
+
+headerButton: {
+  width: 46,
+  height: 46,
+  borderRadius: radius.full,
+  backgroundColor: '#172330',
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+
+headerButtonText: {
+  color: colors.text.inverse,
+  fontSize: 22,
+},
   safeArea: { flex: 1, backgroundColor: '#080D14' },
   scrollContent: { padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing['2xl'] },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl },

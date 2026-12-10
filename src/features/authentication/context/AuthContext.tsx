@@ -17,7 +17,6 @@ type AuthContextValue = {
   login: (data: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
-  clearLocalSessionForTesting: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -26,11 +25,6 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const clearLocalSessionForTesting = async () => {
-  await tokenStorage.clearTokens();
-  setIsAuthenticated(false);
-
-};
 
   const refreshSession = useCallback(async () => {
     const token = await tokenStorage.getAccessToken();
@@ -83,7 +77,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     refreshSession,
-    clearLocalSessionForTesting,
   }}
 >
       {children}

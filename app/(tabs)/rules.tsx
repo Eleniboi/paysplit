@@ -26,7 +26,7 @@ function RuleRow({ rule }: { rule: SplitRule }) {
       <Text style={styles.amount}>{amount}</Text>
       <Text style={styles.sub}>
         {rule.destinationName ? `${rule.destinationName} · ` : ''}
-        {rule.status ?? 'active'}
+        {rule.status ?? 'Status unavailable'}
       </Text>
     </View>
   );
@@ -64,13 +64,13 @@ export default function RulesScreen() {
         </Pressable>
       </View>
 
-      {data.length > 0 && (
+      {data.some((rule) => rule.status === 'active') && (
         <Pressable
           accessibilityRole="button"
           disabled={run.isPending}
           style={[styles.runButton, run.isPending && { opacity: 0.6 }]}
           onPress={() =>
-            Alert.alert('Run split now?', 'This splits your current salary balance using your active rules.', [
+            Alert.alert('Run split now?', 'This will ask PaySplit to distribute your eligible available salary funds according to your active rules. Only proceed if you are ready to initiate a real split.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Run now', onPress: () => run.mutate() },
             ])
