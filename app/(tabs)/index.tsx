@@ -126,9 +126,7 @@ export default function DashboardScreen() {
             <Pressable
               accessibilityRole="button"
               style={styles.primaryButton}
-              onPress={() => {
-                // Wired to the KYC screens in the next step.
-              }}
+              onPress={() => router.push('/kyc')}
             >
               <Text style={styles.primaryText}>Continue</Text>
             </Pressable>
@@ -183,7 +181,7 @@ export default function DashboardScreen() {
           <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => {}}>
             <Text style={styles.exportText}>Export ↗</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" style={styles.createButton} onPress={() => {}}>
+          <Pressable accessibilityRole="button" style={styles.createButton} onPress={() => router.push('/create-wallet' as never)}>
             <Text style={styles.primaryText}>＋ Create Wallet</Text>
           </Pressable>
         </View>
@@ -226,12 +224,12 @@ const styles = StyleSheet.create({
   primaryButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.brand.primary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
   primaryText: { color: colors.text.inverse, fontSize: 14, fontWeight: '700' },
   balance: { color: colors.text.inverse, fontSize: 28, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.lg },
-  tile: { width: '47.5%', backgroundColor: '#101D2A', borderRadius: radius.lg, borderWidth: 1, borderColor: '#23394D', padding: spacing.md, gap: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: spacing.sm },
+  tile: { width: '48%', marginBottom: spacing.md, backgroundColor: '#101D2A', borderRadius: radius.lg, borderWidth: 1, borderColor: '#23394D', padding: spacing.md, gap: 4 },
   tileLabel: { color: '#8D9BAB', fontSize: 12 },
   tileValue: { color: colors.text.inverse, fontSize: 18, fontWeight: '700' },
   tileHint: { color: '#8D9BAB', fontSize: 12 },
-  actions: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.lg },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.sm },
   exportButton: { flex: 1, minHeight: 54, borderRadius: radius.md, borderWidth: 1, borderColor: '#637487', alignItems: 'center', justifyContent: 'center' },
   exportText: { color: colors.text.inverse, fontSize: 14, fontWeight: '600' },
   createButton: { flex: 1.5, minHeight: 54, borderRadius: radius.md, backgroundColor: colors.brand.primary, alignItems: 'center', justifyContent: 'center' },

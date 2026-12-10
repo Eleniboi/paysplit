@@ -3,15 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { apiClient } from '@/src/services/api/client';
 
-const ENDPOINTS = [
-  '/auth/me',
-  '/dashboard/summary',
-  '/kyc/status',
-  '/setup/progress',
-  '/salary-account',
-  '/wallets',
-  '/transactions?limit=2',
-];
+const ENDPOINTS = ['/kyc/countries', '/categories', '/wallets/accent-colors', '/banks'];
 
 // Hide anything that looks like a secret before showing it on screen.
 function clean(_key: string, value: unknown) {
@@ -36,7 +28,7 @@ function Block({ path }: { path: string }) {
     <View style={{ marginBottom: 16 }}>
       <Text style={{ color: '#2FA4F2', fontWeight: '700' }}>{path}</Text>
       <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'monospace' }}>
-        {body?.slice(0, 1500)}
+        {body?.slice(0, 2500)}
       </Text>
     </View>
   );
