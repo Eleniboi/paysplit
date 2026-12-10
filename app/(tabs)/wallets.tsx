@@ -64,6 +64,13 @@ export default function WalletsScreen() {
           <Text style={styles.addText}>＋ New</Text>
         </Pressable>
       </View>
+      <Pressable
+        accessibilityRole="button"
+        style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, minHeight: 44, justifyContent: 'center' }}
+        onPress={() => router.push('/beneficiaries' as never)}
+      >
+        <Text style={{ color: colors.brand.primary, fontWeight: '700' }}>Beneficiaries ›</Text>
+      </Pressable>
       <FlatList
         data={data}
         keyExtractor={(w) => w.id}
