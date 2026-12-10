@@ -24,5 +24,5 @@ export default function Index() {
 
   return isAuthenticated
     ? <Redirect href="/(tabs)" />
-    : <Redirect href="/(auth)/signup" />;
+    : <Redirect href="/(auth)/login" />;
 }

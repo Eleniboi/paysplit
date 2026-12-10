@@ -1,8 +1,7 @@
-import { router } from 'expo-router';
-import { useAuth } from '@/src/features/authentication/context/AuthContext';
-import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -10,284 +9,231 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import axios from 'axios';
 
+import { useAuth } from '@/src/features/authentication/context/AuthContext';
+import { useDashboardSummary } from '@/src/features/dashboard/hooks/useDashboardSummary';
+import { ErrorView, LoadingView } from '@/src/components/StateViews';
+import { DebugApi } from '@/src/components/DebugApi';
 import { colors, radius, spacing } from '@/src/constants/theme';
+import { getErrorMessage } from '@/src/utils/getErrorMessage';
+import { formatNaira } from '@/src/utils/money';
+
+const NEXT_STEP_LABEL: Record<string, string> = {
+  kyc: 'Verify your identity to unlock your salary account.',
+  salary_date: 'Set your expected salary date.',
+  wallet: 'Create your first wallet.',
+  beneficiary: 'Add a beneficiary.',
+  split_rule: 'Create your first split rule.',
+};
+
+function greetingFor(hour: number) {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <View style={styles.tile}>
+      <Text style={styles.tileLabel}>{label}</Text>
+      <Text style={styles.tileValue}>{value}</Text>
+      {hint ? <Text style={styles.tileHint}>{hint}</Text> : null}
+    </View>
+  );
+}
 
 export default function DashboardScreen() {
   const { clearLocalSessionForTesting } = useAuth();
-  const currentHour = new Date().getHours();
+  const { data, isLoading, error, refetch, isRefetching } = useDashboardSummary();
+  const [now] = useState(() => new Date());
 
-const greeting =
-  currentHour < 12
-    ? 'Good morning!'
-    : currentHour < 17
-      ? 'Good afternoon!'
-      : 'Good evening!';
-  const currentDate = new Date().toLocaleDateString('en-NG', {
+  if (isLoading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <LoadingView />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !data) {
+    const message = axios.isAxiosError(error)
+      ? getErrorMessage(error.response?.data?.message, error.message)
+      : getErrorMessage(error instanceof Error ? error.message : undefined);
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <ErrorView message={message} onRetry={() => refetch()} />
+      </SafeAreaView>
+    );
+  }
+
+  const { salaryAccount, onboarding } = data;
+  const currentDate = now.toLocaleDateString('en-NG', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
   });
+  const nextSplitDate = data.nextSplitRun.date
+    ? new Date(data.nextSplitRun.date).toLocaleDateString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : 'Not scheduled';
+  const setupIncomplete = !onboarding.progress.setupCompleted || !onboarding.progress.kycCompleted;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => { void refetch(); }}
+            tintColor={colors.brand.primary}
+          />
+        }
       >
-        {/* Dashboard heading */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>{greeting}</Text>
+            <Text style={styles.greeting}>
+              {greetingFor(now.getHours())}, {data.firstName}!
+            </Text>
             <Text style={styles.date}>{currentDate}</Text>
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="View notifications"
-            style={styles.notificationButton}
-          >
-            <SymbolView
-  name={{
-    ios: 'bell.fill',
-    android: 'notifications',
-    web: 'notifications',
-  }}
-  tintColor="#FFFFFF"
-  size={24}
-/>
-            <View style={styles.notificationDot} />
-          </Pressable>
+          <View style={styles.bell} accessibilityLabel={`${data.unreadNotifications} unread notifications`}>
+            <Text style={styles.bellText}>🔔</Text>
+            {data.unreadNotifications > 0 && <View style={styles.dot} />}
+          </View>
         </View>
 
-        {/* Notification card */}
-        <View style={styles.notificationCard}>
-          <View style={styles.notificationHeading}>
-            <Text style={styles.notificationTitle}>
-              Notifications
+        {setupIncomplete && (
+          <View style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.cardTitle}>Complete your account setup</Text>
+              <Text style={styles.percent}>{onboarding.progress.percent}%</Text>
+            </View>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${onboarding.progress.percent}%` }]} />
+            </View>
+            <Text style={styles.cardBody}>
+              {NEXT_STEP_LABEL[onboarding.nextStep] ?? 'Continue your setup.'}
             </Text>
-
             <Pressable
               accessibilityRole="button"
-              onPress={() => {}}
+              style={styles.primaryButton}
+              onPress={() => {
+                // Wired to the KYC screens in the next step.
+              }}
             >
-              <Text style={styles.viewText}>View ›</Text>
+              <Text style={styles.primaryText}>Continue</Text>
             </Pressable>
           </View>
+        )}
 
-          <Text style={styles.notificationMessage}>
-            You're all set! Your financial updates will appear here.
-          </Text>
-
-          <Text style={styles.notificationFooter}>
-            PaySplit updates
-          </Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Salary account</Text>
+          {salaryAccount.status === 'active' ? (
+            <>
+              <Text style={styles.balance}>{formatNaira(salaryAccount.balance)}</Text>
+              <Text style={styles.cardBody}>
+                {salaryAccount.bankName} · {salaryAccount.accountNumber}
+              </Text>
+              <Text style={styles.tileHint}>{salaryAccount.accountName}</Text>
+            </>
+          ) : (
+            <Text style={styles.cardBody}>
+              {salaryAccount.status === 'pending'
+                ? 'Your salary account is being created.'
+                : salaryAccount.status === 'failed'
+                  ? 'We could not create your salary account. Please contact support.'
+                  : 'Your salary account is created after identity verification.'}
+            </Text>
+          )}
         </View>
 
-        {/* Dashboard actions */}
+        <View style={styles.grid}>
+          <StatTile
+            label="Split allocation"
+            value={formatNaira(data.splitAllocation.amount)}
+            hint={`${data.splitAllocation.activeRules} active rules`}
+          />
+          <StatTile
+            label="Total in wallets"
+            value={formatNaira(data.wallets.total)}
+            hint={`${data.wallets.activeCount} wallets`}
+          />
+          <StatTile
+            label="Next split run"
+            value={nextSplitDate}
+            hint={data.nextSplitRun.fundStatus === 'unavailable' ? 'Funds unavailable' : data.nextSplitRun.fundStatus}
+          />
+          <StatTile
+            label="Remaining salary"
+            value={formatNaira(data.partition.remaining)}
+            hint={`${data.partition.remainingPercent}% left`}
+          />
+        </View>
+
         <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.exportButton}
-            onPress={() => {}}
-          >
+          <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => {}}>
             <Text style={styles.exportText}>Export ↗</Text>
           </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            style={styles.createButton}
-            onPress={() => {}}
-          >
-            <Text style={styles.createText}>＋ Create Wallet</Text>
+          <Pressable accessibilityRole="button" style={styles.createButton} onPress={() => {}}>
+            <Text style={styles.primaryText}>＋ Create Wallet</Text>
           </Pressable>
         </View>
 
-        {/* Dashboard content placeholder */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your overview</Text>
-          <Text style={styles.sectionDescription}>
-            Your salary, available balance and allocations will
-            appear here once your account is connected.
-          </Text>
-        </View>
         {__DEV__ && (
-  <Pressable
-    accessibilityRole="button"
-    style={{
-      marginTop: spacing.lg,
-      padding: spacing.md,
-      borderRadius: radius.md,
-      backgroundColor: '#8B2525',
-      alignItems: 'center',
-    }}
-    onPress={async () => {
-      await clearLocalSessionForTesting();
-      router.replace('/(auth)/signup');
-    }}
-  >
-    <Text style={styles.exportText}>Reset Local Session (Testing)</Text>
-  </Pressable>
-)}
+          <Pressable
+            accessibilityRole="button"
+            style={styles.devButton}
+            onPress={async () => {
+              await clearLocalSessionForTesting();
+              router.replace('/(auth)/signup');
+            }}
+          >
+            <Text style={styles.exportText}>Reset Local Session (Testing)</Text>
+          </Pressable>
+        )}
+
+        {__DEV__ && <DebugApi />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#080D14',
-  },
-
-  scrollContent: {
-    padding: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing['2xl'],
-  },
-
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-
-  greeting: {
-    color: colors.text.inverse,
-    fontSize: 28,
-    fontWeight: '700',
-  },
-
-  date: {
-    color: '#AAB4C2',
-    fontSize: 13,
-    marginTop: spacing.sm,
-  },
-
-  notificationButton: {
-    width: 46,
-    height: 46,
-    borderRadius: radius.full,
-    backgroundColor: '#172330',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  notificationIcon: {
-    color: colors.text.inverse,
-    fontSize: 23,
-  },
-
-  notificationDot: {
-    position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: radius.full,
-    backgroundColor: colors.status.error,
-  },
-
-  notificationCard: {
-    backgroundColor: '#101D2A',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: '#23394D',
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    minHeight: 170,
-    justifyContent: 'space-between',
-  },
-
-  notificationHeading: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  notificationTitle: {
-    color: colors.text.inverse,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-
-  viewText: {
-    color: colors.brand.primary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
-  notificationMessage: {
-    color: colors.text.inverse,
-    fontSize: 18,
-    lineHeight: 27,
-    marginVertical: spacing.lg,
-  },
-
-  notificationFooter: {
-    color: '#8D9BAB',
-    fontSize: 12,
-  },
-
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-  },
-
-  exportButton: {
-    flex: 1,
-    minHeight: 54,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: '#637487',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  exportText: {
-    color: colors.text.inverse,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
-  createButton: {
-    flex: 1.5,
-    minHeight: 54,
-    borderRadius: radius.md,
-    backgroundColor: colors.brand.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  createText: {
-    color: colors.text.inverse,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-
-  section: {
-    backgroundColor: '#101D2A',
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: '#23394D',
-  },
-
-  sectionTitle: {
-    color: colors.text.inverse,
-    fontSize: 19,
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-  },
-
-  sectionDescription: {
-    color: '#AAB4C2',
-    fontSize: 14,
-    lineHeight: 22,
-  },
+  safeArea: { flex: 1, backgroundColor: '#080D14' },
+  scrollContent: { padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing['2xl'] },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl },
+  greeting: { color: colors.text.inverse, fontSize: 26, fontWeight: '700' },
+  date: { color: '#AAB4C2', fontSize: 13, marginTop: spacing.sm },
+  bell: { width: 46, height: 46, borderRadius: radius.full, backgroundColor: '#172330', alignItems: 'center', justifyContent: 'center' },
+  bellText: { fontSize: 20 },
+  dot: { position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.status.error },
+  card: { backgroundColor: '#101D2A', borderRadius: radius.lg, borderWidth: 1, borderColor: '#23394D', padding: spacing.lg, marginBottom: spacing.md, gap: spacing.sm },
+  cardTitle: { color: colors.text.inverse, fontSize: 16, fontWeight: '700' },
+  cardBody: { color: '#AAB4C2', fontSize: 14, lineHeight: 21 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  percent: { color: colors.brand.primary, fontWeight: '700' },
+  track: { height: 8, borderRadius: radius.full, backgroundColor: '#1D2E3F', overflow: 'hidden' },
+  fill: { height: 8, backgroundColor: colors.brand.primary },
+  primaryButton: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.brand.primary, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
+  primaryText: { color: colors.text.inverse, fontSize: 14, fontWeight: '700' },
+  balance: { color: colors.text.inverse, fontSize: 28, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.lg },
+  tile: { width: '47.5%', backgroundColor: '#101D2A', borderRadius: radius.lg, borderWidth: 1, borderColor: '#23394D', padding: spacing.md, gap: 4 },
+  tileLabel: { color: '#8D9BAB', fontSize: 12 },
+  tileValue: { color: colors.text.inverse, fontSize: 18, fontWeight: '700' },
+  tileHint: { color: '#8D9BAB', fontSize: 12 },
+  actions: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.lg },
+  exportButton: { flex: 1, minHeight: 54, borderRadius: radius.md, borderWidth: 1, borderColor: '#637487', alignItems: 'center', justifyContent: 'center' },
+  exportText: { color: colors.text.inverse, fontSize: 14, fontWeight: '600' },
+  createButton: { flex: 1.5, minHeight: 54, borderRadius: radius.md, backgroundColor: colors.brand.primary, alignItems: 'center', justifyContent: 'center' },
+  devButton: { padding: spacing.md, borderRadius: radius.md, backgroundColor: '#8B2525', alignItems: 'center' },
 });
