@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { useAuth } from '@/src/features/authentication/context/AuthContext';
 import { SymbolView } from 'expo-symbols';
 import {
   Pressable,
@@ -12,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '@/src/constants/theme';
 
 export default function DashboardScreen() {
+  const { clearLocalSessionForTesting } = useAuth();
   const currentHour = new Date().getHours();
 
 const greeting =
@@ -111,6 +114,24 @@ const greeting =
             appear here once your account is connected.
           </Text>
         </View>
+        {__DEV__ && (
+  <Pressable
+    accessibilityRole="button"
+    style={{
+      marginTop: spacing.lg,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      backgroundColor: '#8B2525',
+      alignItems: 'center',
+    }}
+    onPress={async () => {
+      await clearLocalSessionForTesting();
+      router.replace('/(auth)/signup');
+    }}
+  >
+    <Text style={styles.exportText}>Reset Local Session (Testing)</Text>
+  </Pressable>
+)}
       </ScrollView>
     </SafeAreaView>
   );

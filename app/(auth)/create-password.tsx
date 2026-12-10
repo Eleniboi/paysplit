@@ -1,3 +1,4 @@
+import { useAuth } from '@/src/features/authentication/context/AuthContext';
 import axios from 'axios';
 import { getErrorMessage } from '@/src/utils/getErrorMessage';
 import { useState } from 'react';
@@ -24,6 +25,7 @@ export default function CreatePasswordScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { refreshSession } = useAuth();
 
   async function handleCreatePassword() {
     if (!password || !confirmPassword) {
@@ -43,6 +45,7 @@ export default function CreatePasswordScreen() {
         password,
         confirmPassword,
       });
+      await refreshSession();
 
       Alert.alert(
         'Account created',

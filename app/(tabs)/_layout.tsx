@@ -1,8 +1,15 @@
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { colors } from '@/src/constants/theme';
+import { Redirect } from 'expo-router';
+import { useAuth } from '@/src/features/authentication/context/AuthContext';
 
+// inside the component, above your existing return:
 export default function TabLayout() {
+  const { isLoading, isAuthenticated } = useAuth();
+if (isLoading) return null;
+if (!isAuthenticated) return <Redirect href="/(auth)/login" />;
+
   return (
     <Tabs
       screenOptions={{

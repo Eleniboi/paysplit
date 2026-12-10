@@ -19,6 +19,12 @@ export type SetPasswordRequest = {
   confirmPassword: string;
 };
 
+export type LoginRequest = {
+  email: string;
+  password: string;
+  rememberMe: boolean;
+};
+
 export const authService = {
   async signup(data: SignupRequest) {
     return apiClient.post('/auth/signup', data);
@@ -91,6 +97,32 @@ export const authService = {
       }
 
       throw error;
+    }
+  },
+    async login(data: LoginRequest) {
+    const response = await apiClient.post('/auth/login', data);
+
+    const accessToken = response.data?.accessToken;
+
+    if (typeof accessToken !== 'string' || !accessToken) {
+      throw new Error('The server did not return an access token.');
+    }
+
+    await tokenStorage.saveAccessToken(accessToken);
+
+    return response.data;
+  },
+
+  async getCurrentUser() {
+    return apiClient.get('/auth/me');
+  },
+
+  async logout() {
+    try {
+      await apiClient.post('/auth/logout');
+    } finally {
+      await tokenStorage.removeAccessToken();
+      await tokenStorage.removeSetupToken();
     }
   },
 };
