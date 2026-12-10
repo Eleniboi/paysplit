@@ -186,6 +186,18 @@ export default function DashboardScreen() {
           </Pressable>
         </View>
 
+        <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => router.push('/settings' as never)}>
+          <Text style={styles.exportText}>Settings</Text>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => router.push('/settings' as never)}>
+          <Text style={styles.exportText}>Settings</Text>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => router.push('/settings' as never)}>
+          <Text style={styles.exportText}>Settings</Text>
+        </Pressable>
+
         {__DEV__ && (
           <Pressable
             accessibilityRole="button"
