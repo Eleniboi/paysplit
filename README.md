@@ -57,3 +57,7 @@ Requirements: Node 20+, the Expo Go app, and a network connection.
 2. Persist the query cache for true offline-first behaviour.
 3. Add wallet and rule detail screens, edit and pause actions.
 4. Unit tests for money helpers and error mapping, and integration tests for the forms.
+
+- The UI was built from the API and PRD without access to the mobile Figma, so visual fidelity to the design is not claimed.
+- The notification bell is a static indicator; the notification feed screen is not built.
+- Wallet, beneficiary and rule edit, pause and delete actions, transaction filters and search, and automated tests are not built.

@@ -11,6 +11,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import axios from 'axios';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/src/services/api/client';
 
 import { useAuth } from '@/src/features/authentication/context/AuthContext';
 import { useDashboardSummary } from '@/src/features/dashboard/hooks/useDashboardSummary';
@@ -39,6 +41,31 @@ function StatTile({ label, value, hint }: { label: string; value: string; hint?:
       <Text style={styles.tileLabel}>{label}</Text>
       <Text style={styles.tileValue}>{value}</Text>
       {hint ? <Text style={styles.tileHint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+
+function RecentActivity() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['transactions', 'recent'],
+    queryFn: async () => {
+      const d = (await apiClient.get('/transactions', { params: { limit: 5 } })).data;
+      return (Array.isArray(d) ? d : (d?.data ?? [])) as any[];
+    },
+  });
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Recent activity</Text>
+      {isLoading ? <Text style={styles.cardBody}>Loading…</Text>
+        : error ? <Text style={styles.cardBody}>Could not load activity. Pull down to retry.</Text>
+        : !data || data.length === 0 ? <Text style={styles.cardBody}>No activity yet. Salary credits and splits will appear here.</Text>
+        : data.map((t) => (
+            <View key={t.id} style={styles.rowBetween}>
+              <Text style={styles.cardBody} numberOfLines={1}>{String(t.description ?? t.narration ?? t.type ?? 'Transaction')}</Text>
+              <Text style={styles.cardTitle}>{formatNaira(Number(t.signedAmount ?? t.amount ?? 0))}</Text>
+            </View>
+          ))}
     </View>
   );
 }
@@ -189,6 +216,8 @@ export default function DashboardScreen() {
             hint={`${data.partition.remainingPercent}% left`}
           />
         </View>
+
+        <RecentActivity />
 
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" style={styles.exportButton} onPress={() => {}}>
