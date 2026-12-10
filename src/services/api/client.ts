@@ -1,6 +1,6 @@
-
 import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
+
+import { tokenStorage } from '@/src/services/storage/tokenStorage';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -17,12 +17,14 @@ export const apiClient = axios.create({
   },
 });
 
-// Attach the saved access token to authenticated requests.
 apiClient.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync('accessToken');
+  // Preserve an explicitly supplied setup token.
+  if (!config.headers.Authorization) {
+    const accessToken = await tokenStorage.getAccessToken();
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
+    }
   }
 
   return config;

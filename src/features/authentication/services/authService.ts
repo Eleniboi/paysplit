@@ -1,3 +1,4 @@
+import axios from 'axios';
 
 import { apiClient } from '@/src/services/api/client';
 import { tokenStorage } from '@/src/services/storage/tokenStorage';
@@ -24,12 +25,8 @@ export const authService = {
   },
 
   async verifyEmail(data: VerifyEmailRequest) {
-    const response = await apiClient.post(
-      '/auth/email/verify',
-      data
-    );
+    const response = await apiClient.post('/auth/email/verify', data);
 
-    // Response body is not yet represented by a verified schema.
     const setupToken = response.data?.setupToken;
 
     if (typeof setupToken !== 'string' || !setupToken) {
@@ -42,31 +39,58 @@ export const authService = {
   },
 
   async setPassword(data: SetPasswordRequest) {
-    const setupToken = await tokenStorage.getSetupToken();
+    try {
+      const setupToken = await tokenStorage.getSetupToken();
 
-    if (!setupToken) {
-      throw new Error('Your verification session has expired. Please verify your email again.');
-    }
-
-    const response = await apiClient.post(
-      '/auth/password/set',
-      data,
-      {
-        headers: {
-          Authorization: `Bearer ${setupToken}`,
-        },
+      if (!setupToken) {
+        throw new Error(
+          'Your verification session has expired. Please verify your email again.',
+        );
       }
-    );
 
-    const accessToken = response.data?.accessToken;
+      const response = await apiClient.post(
+        '/auth/password/set',
+        {
+          password: data.password,
+          confirmPassword: data.confirmPassword,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${setupToken}`,
+          },
+        },
+      );
 
-    if (typeof accessToken !== 'string' || !accessToken) {
-      throw new Error('The server did not return a valid access token.');
+      const accessToken = response.data?.accessToken;
+
+      if (typeof accessToken !== 'string' || !accessToken) {
+        throw new Error('The server did not return an access token.');
+      }
+
+      // Store the authenticated session.
+      await tokenStorage.saveAccessToken(accessToken);
+
+      // The setup token is no longer needed.
+      await tokenStorage.removeSetupToken();
+
+      // Temporary diagnostic: inspect onboarding information.
+      console.log(
+        'ONBOARDING RESPONSE:',
+        JSON.stringify(response.data?.onboarding, null, 2),
+      );
+
+      return response.data;
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        console.error('Password setup failed:', {
+          status: error.response?.status,
+          message: error.message,
+        });
+      } else {
+        console.error('Password setup failed:', error);
+      }
+
+      throw error;
     }
-
-    await tokenStorage.saveAccessToken(accessToken);
-    await tokenStorage.removeSetupToken();
-
-    return response.data;
   },
 };
